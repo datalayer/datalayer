@@ -40,7 +40,6 @@ dependencies = [
     "jupyter-mcp-sandboxes>=0.2.3",
     "jupyter-server-nbmodel>=0.2.9",
     "jupyterlite-pyodide-kernel>=0.8.4",
-    "jupyterlab>=4.6.3,<5",
     "ipykernel>=7.3.0",
 ]
 dynamic = ["version"]
@@ -51,6 +50,9 @@ all = [
     "jupyter-contents",
     "jupyter-docker",
     "jupyter-kubernetes",
+]
+jupyterlab = [
+    "jupyterlab>=4.6.3,<5",
 ]
 test = []
 
