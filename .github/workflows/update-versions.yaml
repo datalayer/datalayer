@@ -1,0 +1,105 @@
+# Copyright (c) 2023-2026 Datalayer, Inc.
+# Distributed under the terms of the BSD 3-Clause License.
+
+# Step 1 of a release (step 2 is release.yaml, on the tag): raise every
+# requirement of pyproject.toml to its latest public PyPI release
+# (dev/pin_latest.py), check that the whole set resolves together, bump
+# VERSION in datalayer/__version__.py and open a pull request with the list.
+# Merge it, then tag the merge commit vX.Y.Z. See RELEASE.md.
+
+name: Update versions
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version part to bump'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+concurrency:
+  group: update-versions
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Raise every requirement to its latest PyPI release
+        run: |
+          set -euo pipefail
+          uv run --no-project --with packaging python dev/pin_latest.py | tee /tmp/pins.txt
+
+      - name: Check the whole set resolves together
+        run: |
+          set -euo pipefail
+          uv pip compile pyproject.toml --all-extras --python-version 3.12 --quiet -o /tmp/resolved.txt
+          echo "$(grep -c '==' /tmp/resolved.txt) packages resolve"
+
+      - name: Bump the version
+        id: version
+        run: |
+          set -euo pipefail
+          python - "${{ inputs.bump }}" <<'EOF'
+          import os, re, sys
+          from pathlib import Path
+          path = Path("datalayer/__version__.py")
+          text = path.read_text()
+          current = re.search(r'VERSION\s*=\s*"(\d+)\.(\d+)\.(\d+)"', text)
+          major, minor, patch = map(int, current.groups())
+          part = sys.argv[1]
+          if part == "major":
+              major, minor, patch = major + 1, 0, 0
+          elif part == "minor":
+              minor, patch = minor + 1, 0
+          else:
+              patch += 1
+          new = f"{major}.{minor}.{patch}"
+          path.write_text(text.replace(current.group(0), f'VERSION = "{new}"'))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={new}\n")
+          print(new)
+          EOF
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          branch="update-versions/$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add pyproject.toml datalayer/__version__.py
+          git commit -m "$VERSION: every package at its latest release"
+          git push origin "$branch"
+          {
+            echo "Every requirement at its latest public PyPI release (\`*\` = raised), checked to resolve together."
+            echo
+            echo '```'
+            cat /tmp/pins.txt
+            echo '```'
+            echo
+            echo "After the merge, tag the merge commit to release (release.yaml):"
+            echo
+            echo '```bash'
+            echo "git fetch origin && git tag v$VERSION origin/main && git push origin v$VERSION"
+            echo '```'
+          } > /tmp/body.md
+          gh pr create --base main --head "$branch" --title "$VERSION: every package at its latest release" --body-file /tmp/body.md
