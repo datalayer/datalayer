@@ -29,7 +29,6 @@ dependencies = [
     "datalayer-ui>=1.1.12",
     "agent-runtimes[all]>=1.14.17",
     "code-sandboxes[all]>=1.13.0",
-    "jupyter-collaboration>=5.0.4",
     "jupyter-ai-agents>=1.0.9",
     "jupyter-iam>=1.2.14",
     "jupyter-kernels>=1.2.23",
