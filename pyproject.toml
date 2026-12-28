@@ -32,10 +32,10 @@ dependencies = [
     "jupyter-ai-agents>=1.0.9",
     "jupyter-iam>=1.2.14",
     "jupyter-kernels>=1.2.23",
-    "jupyter-mcp-server>=2.3.5",
+    "jupyter-mcp-server>=2.3.6",
     "jupyter-mcp-tools>=0.1.8",
     "jupyter-mcp-sandboxes>=0.2.8",
-    "jupyter-server-nbmodel>=0.3.3",
+    "jupyter-server-nbmodel>=1.0.0",
     "jupyterlite-pyodide-kernel>=0.9.0",
     "ipykernel>=7.4.0",
 ]
