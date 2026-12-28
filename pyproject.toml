@@ -38,6 +38,7 @@ dependencies = [
     "jupyter-server-nbmodel>=1.0.0",
     "jupyterlite-pyodide-kernel>=0.9.0",
     "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0,<5",
 ]
 dynamic = ["version"]
 
@@ -47,9 +48,6 @@ all = [
     "jupyter-contents>=0.0.8",
     "jupyter-docker>=0.0.7",
     "jupyter-kubernetes>=0.0.5",
-]
-jupyterlab = [
-    "jupyterlab>=4.7.0,<5",
 ]
 test = []
 
